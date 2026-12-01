@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Mô phỏng hiệu ứng lửa cháy - Level 3</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #060512;
+            background-image:
+                radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.85), transparent),
+                radial-gradient(1px 1px at 28% 72%, rgba(180, 220, 255, 0.75), transparent),
+                radial-gradient(2px 2px at 45% 25%, rgba(216, 180, 254, 0.8), transparent),
+                radial-gradient(1px 1px at 68% 82%, rgba(255, 255, 255, 0.7), transparent),
+                radial-gradient(1.5px 1.5px at 84% 15%, rgba(125, 211, 252, 0.85), transparent),
+                radial-gradient(1px 1px at 92% 58%, rgba(255, 255, 255, 0.65), transparent),
+                radial-gradient(circle at 20% 25%, rgba(109, 40, 217, 0.28), transparent 48%),
+                radial-gradient(circle at 80% 75%, rgba(14, 165, 233, 0.22), transparent 50%),
+                radial-gradient(circle at 50% 50%, #110a2e 0%, #05040f 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 22px;
+            height: 100vh;
+            color: #eef2ff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        canvas {
+            border: 1px solid rgba(167, 139, 250, 0.45);
+            border-radius: 10px;
+            background: radial-gradient(circle at center, #130d2b 0%, #080616 100%);
+            box-shadow:
+                0 0 30px rgba(139, 92, 246, 0.25),
+                0 0 60px rgba(56, 189, 248, 0.12),
+                inset 0 0 40px rgba(0, 0, 0, 0.75);
+            cursor: none;
+        }
+
+        .control-panel {
+            width: 245px;
+            background: linear-gradient(160deg, rgba(28, 20, 62, 0.78), rgba(13, 10, 32, 0.88));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(167, 139, 250, 0.35);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow:
+                0 8px 32px rgba(4, 2, 18, 0.85),
+                0 0 20px rgba(139, 92, 246, 0.18);
+        }
+
+        .control-panel h3 {
+            margin: 0 0 16px 0;
+            font-size: 15px;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            border-bottom: 1px solid rgba(167, 139, 250, 0.25);
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 7px;
+            color: #cbd5e1;
+        }
+
+        .control-group label span:last-child {
+            color: #7dd3fc;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #a855f7;
+            cursor: pointer;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+            color: #e2e8f0;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .checkbox-group input {
+            accent-color: #38bdf8;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 11px;
+            background: linear-gradient(135deg, #6366f1 0%, #9333ea 50%, #db2777 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 7px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(147, 51, 234, 0.4);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+
+        button:hover {
+            filter: brightness(1.12);
+            box-shadow: 0 6px 22px rgba(168, 85, 247, 0.65);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .hint {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(167, 139, 250, 0.18);
+            font-size: 12px;
+            color: #a5b4fc;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <div class="control-panel">
+        <h3>BẢNG ĐIỀU KHIỂN</h3>
+
+        <div class="control-group">
+            <label>
+                <span>Hướng & Sức gió:</span>
+                <span id="windVal">0</span>
+            </label>
+            <input type="range" id="windSlider" min="-100" max="100" value="0">
+        </div>
+
+        <div class="control-group">
+            <label>
+                <span>Tốc độ cháy:</span>
+                <span id="speedVal">1.0x</span>
+            </label>
+            <input type="range" id="speedSlider" min="0.4" max="2.2" step="0.1" value="1.0">
+        </div>
+
+        <label class="checkbox-group">
+            <input type="checkbox" id="debugToggle">
+            <span>Bật chế độ Debug (Thuyết trình)</span>
+        </label>
+
+        <label class="checkbox-group">
+            <input type="checkbox" id="soundToggle" checked>
+            <span>Bật hiệu ứng âm thanh</span>
+        </label>
+
+        <button id="resetBtn">Làm mới tờ giấy [R]</button>
+
+        <div class="hint">
+- Đưa chuột vào giấy và giữ chuột trái để châm lửa.<br>
+- Kéo thanh Gió sang trái/phải để xem lửa tạt và cháy lan theo gió.
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. MODULE MÔ PHỎNG TỜ GIẤY & CHÁY LAN (CELLULAR AUTOMATA)
+        // ==========================================
+        const STATE = {
+            INTACT: 0,
+            BURNING: 1,
+            ASH: 2,
+            GONE: 3
+        };
+
+        class PaperGrid {
+            constructor(x, y, width, height, cellSize = 4) {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.cellSize = cellSize;
+                this.cols = Math.floor(width / cellSize);
+                this.rows = Math.floor(height / cellSize);
+
+                this.offCanvas = document.createElement('canvas');
+                this.offCanvas.width = width;
+                this.offCanvas.height = height;
+                this.offCtx = this.offCanvas.getContext('2d');
+
+                this.reset();
+            }
+
+            reset() {
+                this.grid = [];
+                for (let r = 0; r < this.rows; r++) {
+                    const row = [];
+                    for (let c = 0; c < this.cols; c++) {
+                        row.push({
+                            state: STATE.INTACT,
+                            fuel: 1.0,
+                            heat: 0.0,
+                            ashTimer: 0.0
+                        });
+                    }
+                    this.grid.push(row);
+                }
+            }
+
+            igniteAt(mouseX, mouseY, radius = 10) {
+                const centerCol = Math.floor((mouseX - this.x) / this.cellSize);
+                const centerRow = Math.floor((mouseY - this.y) / this.cellSize);
+                const cellRadius = Math.ceil(radius / this.cellSize);
+
+                for (let r = centerRow - cellRadius; r <= centerRow + cellRadius; r++) {
+                    for (let c = centerCol - cellRadius; c <= centerCol + cellRadius; c++) {
+                        if (this.isValid(r, c)) {
+                            const dist = Math.hypot(r - centerRow, c - centerCol);
+                            if (dist <= cellRadius && this.grid[r][c].state === STATE.INTACT) {
+                                this.grid[r][c].state = STATE.BURNING;
+                                this.grid[r][c].heat = 1.0;
+                            }
+                        }
+                    }
+                }
+            }
+
+            isValid(r, c) {
+                return r >= 0 && r < this.rows && c >= 0 && c < this.cols;
+            }
+
+            update(dt, windX = 0, burnSpeed = 1.0) {
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const cell = this.grid[r][c];
+
+                        if (cell.state === STATE.BURNING) {
+                            cell.fuel -= (0.45 + Math.random() * 0.35) * burnSpeed * dt;
+                            this.spreadHeat(r, c, dt, windX, burnSpeed);
+
+                            if (cell.fuel <= 0) {
+                                cell.fuel = 0;
+                                cell.state = STATE.ASH;
+                            }
+                        } else if (cell.state === STATE.ASH) {
+                            cell.ashTimer += dt * burnSpeed;
+                            if (cell.ashTimer > 1.2 + Math.random() * 0.8) {
+                                cell.state = STATE.GONE;
+                            }
+                        }
+                    }
+                }
+            }
+
+            spreadHeat(row, col, dt, windX, burnSpeed) {
+                const windFactor = windX / 100;
+
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        if (dr === 0 && dc === 0) continue;
+                        const nr = row + dr;
+                        const nc = col + dc;
+
+                        if (this.isValid(nr, nc)) {
+                            const neighbor = this.grid[nr][nc];
+                            if (neighbor.state === STATE.INTACT) {
+                                const upwardBias = dr === -1 ? 1.35 : 1.0;
+
+                                let windBias = 1.0;
+                                if (dc === 1) windBias = Math.max(0.15, 1.0 + windFactor * 0.9);
+                                if (dc === -1) windBias = Math.max(0.15, 1.0 - windFactor * 0.9);
+
+                                neighbor.heat += (1.8 * Math.random() * upwardBias * windBias * burnSpeed) * dt;
+
+                                if (neighbor.heat >= 1.0) {
+                                    neighbor.state = STATE.BURNING;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            render(ctx, debugMode = false) {
+                const oCtx = this.offCtx;
+                oCtx.clearRect(0, 0, this.width, this.height);
+
+                const glowSources = [];
+
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const cell = this.grid[r][c];
+                        if (cell.state === STATE.GONE) continue;
+
+                        const px = c * this.cellSize;
+                        const py = r * this.cellSize;
+
+                        if (cell.state === STATE.INTACT) {
+                            if (cell.heat > 0.15) {
+                                const scorch = Math.min(1, (cell.heat - 0.15) / 0.85);
+                                const red = Math.floor(244 - scorch * 155);
+                                const green = Math.floor(241 - scorch * 195);
+                                const blue = Math.floor(234 - scorch * 210);
+                                oCtx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+                            } else {
+                                oCtx.fillStyle = '#f4f1ea';
+                            }
+                            oCtx.fillRect(px, py, this.cellSize + 0.5, this.cellSize + 0.5);
+                        } else if (cell.state === STATE.ASH) {
+                            oCtx.fillStyle = '#242120';
+                            oCtx.beginPath();
+                            oCtx.arc(px + this.cellSize / 2, py + this.cellSize / 2, this.cellSize * 0.68, 0, Math.PI * 2);
+                            oCtx.fill();
+                        } else if (cell.state === STATE.BURNING) {
+                            const rCol = Math.floor(150 + cell.fuel * 105);
+                            const gCol = Math.floor(Math.pow(cell.fuel, 1.5) * 220);
+                            oCtx.fillStyle = `rgb(${rCol}, ${gCol}, 0)`;
+
+                            oCtx.beginPath();
+                            oCtx.arc(px + this.cellSize / 2, py + this.cellSize / 2, this.cellSize * 0.72, 0, Math.PI * 2);
+                            oCtx.fill();
+
+                            if (cell.fuel > 0.35 && (r + c) % 4 === 0) {
+                                glowSources.push({ x: px + this.cellSize / 2, y: py + this.cellSize / 2 });
+                            }
+                        }
+                    }
+                }
+
+                if (glowSources.length > 0) {
+                    oCtx.save();
+                    oCtx.globalCompositeOperation = 'source-atop';
+                    for (const src of glowSources) {
+                        const glowRadius = 26;
+                        const grad = oCtx.createRadialGradient(src.x, src.y, 1, src.x, src.y, glowRadius);
+                        grad.addColorStop(0, 'rgba(255, 130, 20, 0.22)');
+                        grad.addColorStop(0.5, 'rgba(255, 70, 0, 0.08)');
+                        grad.addColorStop(1, 'rgba(255, 40, 0, 0)');
+
+                        oCtx.fillStyle = grad;
+                        oCtx.beginPath();
+                        oCtx.arc(src.x, src.y, glowRadius, 0, Math.PI * 2);
+                        oCtx.fill();
+                    }
+                    oCtx.restore();
+                }
+
+                ctx.drawImage(this.offCanvas, this.x, this.y);
+
+                if (debugMode) {
+                    for (let r = 0; r < this.rows; r++) {
+                        for (let c = 0; c < this.cols; c++) {
+                            if (this.grid[r][c].state === STATE.BURNING) {
+                                ctx.strokeStyle = '#00ff66';
+                                ctx.lineWidth = 0.8;
+                                ctx.strokeRect(
+                                    this.x + c * this.cellSize,
+                                    this.y + r * this.cellSize,
+                                    this.cellSize,
+                                    this.cellSize
+                                );
+                            }
+                        }
+                    }
+                    ctx.strokeStyle = 'rgba(0, 200, 255, 0.5)';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(this.x, this.y, this.width, this.height);
+                }
+            }
+
+            getBurningCells() {
+                const burning = [];
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        if (this.grid[r][c].state === STATE.BURNING) {
+                            burning.push({
+                                x: this.x + c * this.cellSize + this.cellSize / 2,
+                                y: this.y + r * this.cellSize + this.cellSize / 2,
+                                fuel: this.grid[r][c].fuel
+                            });
+                        }
+                    }
+                }
+                return burning;
+            }
+        }
+
+        // ==========================================
+        // 2. MODULE HỘT QUẸT TƯƠNG TÁC VẬT LÝ
+        // ==========================================
+        class Lighter {
+            constructor() {
+                this.x = -100;
+                this.y = -100;
+                this.prevX = -100;
+                this.isVisible = false;
+                this.isPressed = false;
+                this.wasPressed = false;
+
+                this.angle = 0;
+                this.sway = 0;
+                this.flameScale = 0;
+                this.sparkTimer = 0;
+                this.time = 0;
+            }
+
+            setPosition(x, y) {
+                if (!this.isVisible) {
+                    this.prevX = x;
+                    this.isVisible = true;
+                }
+                this.x = x;
+                this.y = y;
+            }
+
+            update(dt, windX = 0) {
+                this.time += dt;
+
+                if (this.isPressed && !this.wasPressed) {
+                    this.sparkTimer = 0.08;
+                }
+                this.wasPressed = this.isPressed;
+
+                if (this.sparkTimer > 0) {
+                    this.sparkTimer -= dt;
+                }
+
+                const targetAngle = this.isPressed ? -0.38 : 0;
+                this.angle += (targetAngle - this.angle) * 15 * dt;
+
+                const targetFlame = this.isPressed ? 1.0 : 0.0;
+                this.flameScale += (targetFlame - this.flameScale) * 28 * dt;
+
+                const vx = (this.x - this.prevX) / Math.max(dt, 0.001);
+                this.prevX = this.x;
+
+                const targetSway = Math.max(-18, Math.min(18, -vx * 0.015 + windX * 0.12));
+                this.sway += (targetSway - this.sway) * 12 * dt;
+            }
+
+            render(ctx) {
+                if (!this.isVisible) return;
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                ctx.fillStyle = '#d93829';
+                ctx.beginPath();
+                ctx.roundRect(-11, 32, 22, 54, [2, 2, 5, 5]);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.fillRect(-8, 34, 4, 48);
+
+                const btnOffset = this.isPressed ? 3 : 0;
+                ctx.fillStyle = '#222';
+                ctx.fillRect(-10, 24 + btnOffset, 9, 8 - btnOffset);
+
+                ctx.fillStyle = '#888';
+                ctx.beginPath();
+                ctx.arc(-5, 21, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#bdc3c7';
+                ctx.fillRect(-9, 14, 18, 18);
+                ctx.fillStyle = '#7f8c8d';
+                ctx.fillRect(-5, 17, 10, 3);
+
+                if (this.sparkTimer > 0) {
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.strokeStyle = '#fff59d';
+                    ctx.lineWidth = 1.5;
+
+                    const sparks = [[-14, 14], [-12, 8], [-4, 7], [3, 10]];
+                    for (const [sx, sy] of sparks) {
+                        ctx.beginPath();
+                        ctx.moveTo(-5, 19);
+                        ctx.lineTo(sx, sy);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                if (this.flameScale > 0.02) {
+                    ctx.rotate(-this.angle);
+                    ctx.translate(0, 14);
+                    ctx.scale(this.flameScale, this.flameScale);
+                    ctx.translate(0, -14);
+
+                    const flickerX = Math.sin(this.time * 28) * 1.8 + this.sway;
+                    const flickerY = Math.cos(this.time * 22) * 2.2;
+
+                    ctx.globalCompositeOperation = 'lighter';
+
+                    const outerGrad = ctx.createRadialGradient(0, 4, 2, flickerX * 0.5, -4, 24);
+                    outerGrad.addColorStop(0, 'rgba(255, 220, 100, 0.95)');
+                    outerGrad.addColorStop(0.5, 'rgba(255, 110, 0, 0.65)');
+                    outerGrad.addColorStop(1, 'rgba(255, 50, 0, 0)');
+
+                    ctx.fillStyle = outerGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 14);
+                    ctx.bezierCurveTo(-12, 6, -9 + flickerX * 0.5, -10, flickerX, -22 + flickerY);
+                    ctx.bezierCurveTo(9 + flickerX * 0.5, -10, 12, 6, 0, 14);
+                    ctx.fill();
+
+                    ctx.fillStyle = 'rgba(255, 250, 210, 0.9)';
+                    ctx.beginPath();
+                    ctx.moveTo(0, 13);
+                    ctx.bezierCurveTo(-5, 7, -4 + flickerX * 0.3, -2, flickerX * 0.6, -10 + flickerY * 0.5);
+                    ctx.bezierCurveTo(4 + flickerX * 0.3, -2, 5, 7, 0, 13);
+                    ctx.fill();
+
+                    ctx.fillStyle = 'rgba(40, 130, 255, 0.85)';
+                    ctx.beginPath();
+                    ctx.arc(0, 11, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 3. MODULE HỆ THỐNG HẠT ĐA LỚP (OBJECT POOLING)
+        // ==========================================
+        const PARTICLE_TYPE = {
+            FLAME: 0,
+            SMOKE: 1,
+            EMBER: 2,
+            ASH: 3
+        };
+
+        class ParticleSystem {
+            constructor(maxParticles = 2400) {
+                this.maxParticles = maxParticles;
+                this.activeCount = 0;
+                this.poolCursor = 0;
+
+                this.pool = Array.from({ length: maxParticles }, () => ({
+                    active: false,
+                    type: PARTICLE_TYPE.FLAME,
+                    x: 0,
+                    y: 0,
+                    vx: 0,
+                    vy: 0,
+                    angle: 0,
+                    size: 10,
+                    startSize: 10,
+                    endSize: 2,
+                    stretchY: 1.0,
+                    age: 0,
+                    maxLife: 1,
+                    alpha: 1,
+                    baseAlpha: 1,
+                    swayFreq: 0,
+                    swayAmp: 0,
+                    phase: 0
+                }));
+
+                this.sprites = {
+                    fireCore: this.createFlameWispSprite(64, [
+                        [0.0, 'rgba(255, 252, 210, 0.65)'],
+                        [0.4, 'rgba(255, 190, 40, 0.42)'],
+                        [0.8, 'rgba(255, 85, 0, 0.12)'],
+                        [1.0, 'rgba(255, 30, 0, 0.0)']
+                    ]),
+                    fireMid: this.createFlameWispSprite(64, [
+                        [0.0, 'rgba(255, 145, 20, 0.50)'],
+                        [0.45, 'rgba(235, 55, 0, 0.30)'],
+                        [0.85, 'rgba(160, 15, 0, 0.08)'],
+                        [1.0, 'rgba(100, 0, 0, 0.0)']
+                    ]),
+                    fireTip: this.createFlameWispSprite(64, [
+                        [0.0, 'rgba(200, 35, 0, 0.35)'],
+                        [0.5, 'rgba(130, 10, 0, 0.18)'],
+                        [1.0, 'rgba(60, 0, 0, 0.0)']
+                    ]),
+                    smoke: this.createRadialSprite(64, [
+                        [0.0, 'rgba(85, 85, 92, 0.22)'],
+                        [0.5, 'rgba(60, 60, 66, 0.11)'],
+                        [1.0, 'rgba(40, 40, 45, 0.0)']
+                    ]),
+                    ember: this.createRadialSprite(32, [
+                        [0.0, 'rgba(255, 240, 150, 0.95)'],
+                        [0.45, 'rgba(255, 100, 0, 0.65)'],
+                        [1.0, 'rgba(255, 30, 0, 0.0)']
+                    ])
+                };
+            }
+
+            createFlameWispSprite(size, colorStops) {
+                const offCanvas = document.createElement('canvas');
+                offCanvas.width = size;
+                offCanvas.height = size;
+                const offCtx = offCanvas.getContext('2d');
+
+                const cx = size / 2;
+                const bottomY = size * 0.84;
+                const topY = size * 0.14;
+
+                offCtx.save();
+                offCtx.filter = 'blur(2.5px)';
+
+                const grad = offCtx.createRadialGradient(cx, size * 0.62, 2, cx, size * 0.5, size * 0.42);
+                for (const [stop, color] of colorStops) {
+                    grad.addColorStop(stop, color);
+                }
+
+                offCtx.fillStyle = grad;
+                offCtx.beginPath();
+                offCtx.moveTo(cx, bottomY);
+                offCtx.bezierCurveTo(size * 0.15, size * 0.78, size * 0.22, size * 0.38, cx, topY);
+                offCtx.bezierCurveTo(size * 0.78, size * 0.38, size * 0.85, size * 0.78, cx, bottomY);
+                offCtx.fill();
+                offCtx.restore();
+
+                return offCanvas;
+            }
+
+            createRadialSprite(size, colorStops) {
+                const offCanvas = document.createElement('canvas');
+                offCanvas.width = size;
+                offCanvas.height = size;
+                const offCtx = offCanvas.getContext('2d');
+
+                const half = size / 2;
+                const grad = offCtx.createRadialGradient(half, half, 0, half, half, half);
+                for (const [stop, color] of colorStops) {
+                    grad.addColorStop(stop, color);
+                }
+
+                offCtx.fillStyle = grad;
+                offCtx.fillRect(0, 0, size, size);
+                return offCanvas;
+            }
+
+            clear() {
+                for (let i = 0; i < this.maxParticles; i++) {
+                    this.pool[i].active = false;
+                }
+                this.activeCount = 0;
+            }
+
+            spawn(type, x, y, vx, vy, startSize, endSize, maxLife, stretchY = 1.0, baseAlpha = 1.0) {
+                for (let i = 0; i < this.maxParticles; i++) {
+                    const idx = (this.poolCursor + i) % this.maxParticles;
+                    const p = this.pool[idx];
+                    if (!p.active) {
+                        p.active = true;
+                        p.type = type;
+                        p.x = x;
+                        p.y = y;
+                        p.vx = vx;
+                        p.vy = vy;
+                        p.angle = 0;
+                        p.size = startSize;
+                        p.startSize = startSize;
+                        p.endSize = endSize;
+                        p.stretchY = stretchY;
+                        p.age = 0;
+                        p.maxLife = maxLife;
+                        p.alpha = baseAlpha;
+                        p.baseAlpha = baseAlpha;
+                        p.swayFreq = 5 + Math.random() * 6;
+                        p.swayAmp = 16 + Math.random() * 26;
+                        p.phase = Math.random() * Math.PI * 2;
+
+                        this.poolCursor = (idx + 1) % this.maxParticles;
+                        return;
+                    }
+                }
+            }
+
+            emitFromPaper(burningCells, dt) {
+                if (burningCells.length === 0) return;
+
+                const flameCount = Math.min(burningCells.length * 20, 680) * dt;
+                const smokeCount = Math.min(burningCells.length * 7, 220) * dt;
+                const emberCount = Math.min(burningCells.length * 2.5, 65) * dt;
+                const ashCount = Math.min(burningCells.length * 1.8, 45) * dt;
+
+                for (let i = 0; i < flameCount; i++) {
+                    const cell = burningCells[Math.floor(Math.random() * burningCells.length)];
+                    if (cell.fuel < 0.38) continue;
+
+                    const vx = (Math.random() - 0.5) * 20;
+                    const vy = -(70 + Math.random() * 90);
+                    const startSize = 10 + cell.fuel * 13;
+                    const life = 0.36 + Math.random() * 0.34;
+                    const stretch = 1.5 + Math.random() * 0.7;
+
+                    this.spawn(PARTICLE_TYPE.FLAME, cell.x, cell.y, vx, vy, startSize, 2.5, life, stretch, 0.95);
+                }
+
+                for (let i = 0; i < smokeCount; i++) {
+                    const cell = burningCells[Math.floor(Math.random() * burningCells.length)];
+                    if (cell.fuel > 0.68) continue;
+
+                    const vx = (Math.random() - 0.5) * 28;
+                    const vy = -(55 + Math.random() * 55);
+                    const life = 1.3 + Math.random() * 1.1;
+
+                    this.spawn(PARTICLE_TYPE.SMOKE, cell.x, cell.y - 12, vx, vy, 12, 48, life, 1.15, 0.72);
+                }
+
+                for (let i = 0; i < emberCount; i++) {
+                    const cell = burningCells[Math.floor(Math.random() * burningCells.length)];
+                    const vx = (Math.random() - 0.5) * 65;
+                    const vy = -(90 + Math.random() * 95);
+                    const life = 0.55 + Math.random() * 0.6;
+
+                    this.spawn(PARTICLE_TYPE.EMBER, cell.x, cell.y, vx, vy, 3, 0.8, life, 1.2, 1.0);
+                }
+
+                for (let i = 0; i < ashCount; i++) {
+                    const cell = burningCells[Math.floor(Math.random() * burningCells.length)];
+                    if (cell.fuel > 0.25) continue;
+
+                    const vx = (Math.random() - 0.5) * 35;
+                    const vy = -(35 + Math.random() * 45);
+                    const life = 1.4 + Math.random() * 1.0;
+
+                    this.spawn(PARTICLE_TYPE.ASH, cell.x, cell.y, vx, vy, 4.5, 3.0, life, 1.0, 0.85);
+                }
+            }
+
+            update(dt, windX = 0) {
+                let count = 0;
+
+                for (let i = 0; i < this.maxParticles; i++) {
+                    const p = this.pool[i];
+                    if (!p.active) continue;
+
+                    p.age += dt;
+                    if (p.age >= p.maxLife) {
+                        p.active = false;
+                        continue;
+                    }
+
+                    count++;
+                    const lifeRatio = p.age / p.maxLife;
+                    p.size = p.startSize + (p.endSize - p.startSize) * lifeRatio;
+
+                    const swayScale = p.type === PARTICLE_TYPE.FLAME ? (0.35 + lifeRatio * 1.35) : 1.0;
+                    const wave1 = Math.sin(p.age * p.swayFreq + p.phase);
+                    const wave2 = Math.sin(p.age * p.swayFreq * 2.3 + p.phase * 1.7) * 0.4;
+                    const turbulence = (wave1 + wave2) * p.swayAmp * swayScale;
+
+                    const effVx = p.vx + turbulence + windX * 1.25;
+                    const effVy = p.vy;
+
+                    p.x += effVx * dt;
+                    p.y += effVy * dt;
+
+                    if (p.type === PARTICLE_TYPE.FLAME) {
+                        p.vy -= 85 * dt;
+                        p.alpha = p.baseAlpha * (1 - Math.pow(lifeRatio, 1.35));
+                        p.angle = Math.atan2(effVy, effVx) + Math.PI / 2;
+                    } else if (p.type === PARTICLE_TYPE.SMOKE) {
+                        p.alpha = p.baseAlpha * Math.sin(lifeRatio * Math.PI) * 0.6;
+                    } else if (p.type === PARTICLE_TYPE.EMBER) {
+                        p.alpha = p.baseAlpha * (1 - lifeRatio);
+                    } else if (p.type === PARTICLE_TYPE.ASH) {
+                        p.vy += 45 * dt;
+                        p.alpha = p.baseAlpha * (1 - Math.pow(lifeRatio, 2));
+                        p.angle += 4.5 * dt;
+                    }
+                }
+
+                this.activeCount = count;
+            }
+
+            render(ctx) {
+                ctx.save();
+
+                ctx.globalCompositeOperation = 'source-over';
+                for (let i = 0; i < this.maxParticles; i++) {
+                    const p = this.pool[i];
+                    if (!p.active) continue;
+
+                    if (p.type === PARTICLE_TYPE.SMOKE) {
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        const w = p.size;
+                        const h = p.size * p.stretchY;
+                        ctx.drawImage(this.sprites.smoke, p.x - w / 2, p.y - h / 2, w, h);
+                    } else if (p.type === PARTICLE_TYPE.ASH) {
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.angle);
+                        const flipScale = Math.max(0.2, Math.abs(Math.cos(p.age * 9 + p.phase)));
+                        ctx.fillStyle = '#1f1d1c';
+                        ctx.fillRect(-p.size / 2, (-p.size * flipScale) / 2, p.size, p.size * flipScale);
+                        ctx.restore();
+                    }
+                }
+
+                ctx.globalCompositeOperation = 'lighter';
+                for (let i = 0; i < this.maxParticles; i++) {
+                    const p = this.pool[i];
+                    if (!p.active || p.type === PARTICLE_TYPE.SMOKE || p.type === PARTICLE_TYPE.ASH) continue;
+
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    const w = p.size;
+                    const h = p.size * p.stretchY;
+
+                    if (p.type === PARTICLE_TYPE.FLAME) {
+                        const lifeRatio = p.age / p.maxLife;
+                        let sprite = this.sprites.fireTip;
+                        if (lifeRatio < 0.28) {
+                            sprite = this.sprites.fireCore;
+                        } else if (lifeRatio < 0.65) {
+                            sprite = this.sprites.fireMid;
+                        }
+
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.angle);
+                        ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
+                        ctx.restore();
+                    } else {
+                        ctx.drawImage(this.sprites.ember, p.x - w / 2, p.y - h / 2, w, h);
+                    }
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 4. MODULE TỔNG HỢP ÂM THANH (WEB AUDIO API)
+        // ==========================================
+        class SoundManager {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.isEnabled = true;
+                this.isInitialized = false;
+
+                this.lighterGain = null;
+                this.fireGain = null;
+                this.windGain = null;
+                this.windFilter = null;
+
+                this.pinkNoiseBuffer = null;
+                this.whiteNoiseBuffer = null;
+                this.time = 0;
+            }
+
+            init() {
+                if (this.isInitialized) {
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                    return;
+                }
+
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = this.isEnabled ? 0.85 : 0;
+                this.masterGain.connect(this.ctx.destination);
+
+                this.pinkNoiseBuffer = this.createNoiseBuffer(3, 'pink');
+                this.whiteNoiseBuffer = this.createNoiseBuffer(2, 'white');
+
+                this.setupContinuousLoops();
+                this.isInitialized = true;
+            }
+
+            setEnabled(enabled) {
+                this.isEnabled = enabled;
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.setTargetAtTime(enabled ? 0.85 : 0, this.ctx.currentTime, 0.05);
+                }
+            }
+
+            createNoiseBuffer(durationSeconds, type) {
+                const bufferSize = this.ctx.sampleRate * durationSeconds;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const output = buffer.getChannelData(0);
+
+                if (type === 'white') {
+                    for (let i = 0; i < bufferSize; i++) {
+                        output[i] = Math.random() * 2 - 1;
+                    }
+                } else {
+                    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                    for (let i = 0; i < bufferSize; i++) {
+                        const white = Math.random() * 2 - 1;
+                        b0 = 0.99886 * b0 + white * 0.0555179;
+                        b1 = 0.99332 * b1 + white * 0.0750759;
+                        b2 = 0.96900 * b2 + white * 0.1538520;
+                        b3 = 0.86650 * b3 + white * 0.3104856;
+                        b4 = 0.55000 * b4 + white * 0.5329522;
+                        b5 = -0.7616 * b5 - white * 0.0168980;
+                        output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+                        b6 = white * 0.115926;
+                    }
+                }
+                return buffer;
+            }
+
+            setupContinuousLoops() {
+                const lighterSource = this.ctx.createBufferSource();
+                lighterSource.buffer = this.pinkNoiseBuffer;
+                lighterSource.loop = true;
+
+                const lighterFilter = this.ctx.createBiquadFilter();
+                lighterFilter.type = 'bandpass';
+                lighterFilter.frequency.value = 950;
+                lighterFilter.Q.value = 1.4;
+
+                this.lighterGain = this.ctx.createGain();
+                this.lighterGain.gain.value = 0;
+
+                lighterSource.connect(lighterFilter);
+                lighterFilter.connect(this.lighterGain);
+                this.lighterGain.connect(this.masterGain);
+                lighterSource.start();
+
+                const fireSource = this.ctx.createBufferSource();
+                fireSource.buffer = this.pinkNoiseBuffer;
+                fireSource.loop = true;
+
+                const fireFilter = this.ctx.createBiquadFilter();
+                fireFilter.type = 'lowpass';
+                fireFilter.frequency.value = 420;
+
+                this.fireGain = this.ctx.createGain();
+                this.fireGain.gain.value = 0;
+
+                fireSource.connect(fireFilter);
+                fireFilter.connect(this.fireGain);
+                this.fireGain.connect(this.masterGain);
+                fireSource.start();
+
+                const windSource = this.ctx.createBufferSource();
+                windSource.buffer = this.pinkNoiseBuffer;
+                windSource.loop = true;
+
+                this.windFilter = this.ctx.createBiquadFilter();
+                this.windFilter.type = 'bandpass';
+                this.windFilter.frequency.value = 260;
+                this.windFilter.Q.value = 4.2;
+
+                this.windGain = this.ctx.createGain();
+                this.windGain.gain.value = 0;
+
+                windSource.connect(this.windFilter);
+                this.windFilter.connect(this.windGain);
+                this.windGain.connect(this.masterGain);
+                windSource.start();
+            }
+
+            triggerLighterSpark() {
+                this.init();
+                if (!this.isEnabled) return;
+
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const clickGain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(2200, now);
+                osc.frequency.exponentialRampToValueAtTime(350, now + 0.03);
+
+                clickGain.gain.setValueAtTime(0.25, now);
+                clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+
+                osc.connect(clickGain);
+                clickGain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.035);
+
+                const sparkSrc = this.ctx.createBufferSource();
+                sparkSrc.buffer = this.whiteNoiseBuffer;
+
+                const sparkFilter = this.ctx.createBiquadFilter();
+                sparkFilter.type = 'bandpass';
+                sparkFilter.frequency.value = 3800;
+                sparkFilter.Q.value = 2.0;
+
+                const sparkGain = this.ctx.createGain();
+                sparkGain.gain.setValueAtTime(0.32, now);
+                sparkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+                sparkSrc.connect(sparkFilter);
+                sparkFilter.connect(sparkGain);
+                sparkGain.connect(this.masterGain);
+                sparkSrc.start(now, Math.random() * 1.5, 0.06);
+            }
+
+            triggerPaperCrackle(intensity) {
+                if (!this.isInitialized || !this.isEnabled) return;
+
+                const now = this.ctx.currentTime;
+                const duration = 0.015 + Math.random() * 0.02;
+
+                const crackleSrc = this.ctx.createBufferSource();
+                crackleSrc.buffer = this.whiteNoiseBuffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.value = 1600 + Math.random() * 2400;
+
+                const gain = this.ctx.createGain();
+                const peakVol = (0.06 + Math.random() * 0.16) * Math.min(1, intensity * 1.4);
+                gain.gain.setValueAtTime(peakVol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                crackleSrc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+                crackleSrc.start(now, Math.random() * 1.8, duration + 0.01);
+            }
+
+            update(dt, isLighterPressed, burningCount, windX) {
+                if (!this.isInitialized) return;
+                this.time += dt;
+                const now = this.ctx.currentTime;
+
+                const targetLighterVol = isLighterPressed ? 0.14 : 0;
+                this.lighterGain.gain.setTargetAtTime(targetLighterVol, now, 0.04);
+
+                const fireIntensity = Math.min(1, burningCount / 160);
+                this.fireGain.gain.setTargetAtTime(fireIntensity * 0.45, now, 0.12);
+
+                if (burningCount > 0 && Math.random() < fireIntensity * 16 * dt) {
+                    this.triggerPaperCrackle(fireIntensity);
+                }
+
+                const windStrength = Math.abs(windX) / 100;
+                if (windStrength < 0.02) {
+                    this.windGain.gain.setTargetAtTime(0, now, 0.15);
+                } else {
+                    const gust = Math.sin(this.time * 2.1) * 55 + Math.cos(this.time * 0.9) * 35;
+                    const targetFreq = 210 + windStrength * 460 + gust;
+                    this.windFilter.frequency.setTargetAtTime(Math.max(120, targetFreq), now, 0.1);
+                    this.windGain.gain.setTargetAtTime(windStrength * 0.32, now, 0.12);
+                }
+            }
+        }
+
+        // ==========================================
+        // 5. KHỞI TẠO VÀ VÒNG LẶP CHÍNH (GAME LOOP)
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const windSlider = document.getElementById('windSlider');
+        const windVal = document.getElementById('windVal');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedVal = document.getElementById('speedVal');
+        const debugToggle = document.getElementById('debugToggle');
+        const soundToggle = document.getElementById('soundToggle');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const paper = new PaperGrid(250, 100, 300, 400, 4);
+        const lighter = new Lighter();
+        const particles = new ParticleSystem(2400);
+        const sound = new SoundManager();
+
+        let windX = 0;
+        let burnSpeed = 1.0;
+        let debugMode = false;
+        let lastTime = 0;
+        let fps = 60;
+
+        windSlider.addEventListener('input', (e) => {
+            sound.init();
+            windX = Number(e.target.value);
+            windVal.textContent = windX > 0 ? `+${windX} (Phải)` : windX < 0 ? `${windX} (Trái)` : '0';
+        });
+
+        speedSlider.addEventListener('input', (e) => {
+            burnSpeed = Number(e.target.value);
+            speedVal.textContent = `${burnSpeed.toFixed(1)}x`;
+        });
+
+        debugToggle.addEventListener('change', (e) => {
+            debugMode = e.target.checked;
+        });
+
+        soundToggle.addEventListener('change', (e) => {
+            sound.setEnabled(e.target.checked);
+        });
+
+        function resetSimulation() {
+            paper.reset();
+            particles.clear();
+        }
+
+        resetBtn.addEventListener('click', resetSimulation);
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'r' || e.key === 'R') {
+                resetSimulation();
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            lighter.setPosition(mouseX, mouseY);
+
+            if (lighter.isPressed) {
+                paper.igniteAt(lighter.x, lighter.y, 10);
+            }
+        });
+
+        canvas.addEventListener('mousedown', () => {
+            lighter.isPressed = true;
+            sound.triggerLighterSpark();
+            paper.igniteAt(lighter.x, lighter.y, 10);
+        });
+
+        window.addEventListener('mouseup', () => {
+            lighter.isPressed = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            lighter.isVisible = false;
+            lighter.isPressed = false;
+        });
+
+        function update(dt) {
+            paper.update(dt, windX, burnSpeed);
+            lighter.update(dt, windX);
+
+            const burningCells = paper.getBurningCells();
+            particles.emitFromPaper(burningCells, dt);
+            particles.update(dt, windX);
+
+            sound.update(dt, lighter.isPressed, burningCells.length, windX);
+
+            return burningCells.length;
+        }
+
+        function renderDebugHUD(burningCount) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(13, 10, 32, 0.78)';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1;
+            ctx.fillRect(15, 15, 235, 115);
+            ctx.strokeRect(15, 15, 235, 115);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText('DEBUG TELEMETRY (LEVEL 3)', 25, 34);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '12px monospace';
+            ctx.fillText(`FPS: ${fps}`, 25, 54);
+            ctx.fillText(`Hạt hoạt động: ${particles.activeCount} / ${particles.maxParticles}`, 25, 72);
+            ctx.fillText(`Ô giấy đang cháy: ${burningCount} / ${paper.rows * paper.cols}`, 25, 90);
+            ctx.fillText(`Vector gió X: ${windX} px/s`, 25, 108);
+
+            const centerX = 720;
+            const centerY = 45;
+            ctx.strokeStyle = 'rgba(167, 139, 250, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 40, centerY);
+            ctx.lineTo(centerX + 40, centerY);
+            ctx.stroke();
+
+            if (windX !== 0) {
+                const arrowEnd = centerX + (windX / 100) * 40;
+                ctx.strokeStyle = '#f472b6';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(arrowEnd, centerY);
+                ctx.stroke();
+
+                const dir = Math.sign(windX);
+                ctx.beginPath();
+                ctx.moveTo(arrowEnd, centerY);
+                ctx.lineTo(arrowEnd - dir * 8, centerY - 5);
+                ctx.lineTo(arrowEnd - dir * 8, centerY + 5);
+                ctx.closePath();
+                ctx.fillStyle = '#f472b6';
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function render(burningCount) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            paper.render(ctx, debugMode);
+            particles.render(ctx);
+            lighter.render(ctx);
+
+            if (debugMode) {
+                renderDebugHUD(burningCount);
+            }
+        }
+
+        function gameLoop(timestamp) {
+            const rawDt = (timestamp - lastTime) / 1000;
+            const dt = Math.min(rawDt, 0.05);
+            lastTime = timestamp;
+
+            if (rawDt > 0) {
+                fps = Math.round(fps * 0.9 + (1 / rawDt) * 0.1);
+            }
+
+            const burningCount = update(dt);
+            render(burningCount);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

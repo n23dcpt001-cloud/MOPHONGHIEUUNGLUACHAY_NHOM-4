@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Mô phỏng hiệu ứng lửa cháy - Level 3</title>
+    <style>
+        body {
+            margin: 0;
+            /* Nền vũ trụ tinh vân chuyển sắc kết hợp các điểm sao bằng CSS thuần */
+            background-color: #060512;
+            background-image:
+                radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.85), transparent),
+                radial-gradient(1px 1px at 28% 72%, rgba(180, 220, 255, 0.75), transparent),
+                radial-gradient(2px 2px at 45% 25%, rgba(216, 180, 254, 0.8), transparent),
+                radial-gradient(1px 1px at 68% 82%, rgba(255, 255, 255, 0.7), transparent),
+                radial-gradient(1.5px 1.5px at 84% 15%, rgba(125, 211, 252, 0.85), transparent),
+                radial-gradient(1px 1px at 92% 58%, rgba(255, 255, 255, 0.65), transparent),
+                radial-gradient(circle at 20% 25%, rgba(109, 40, 217, 0.28), transparent 48%),
+                radial-gradient(circle at 80% 75%, rgba(14, 165, 233, 0.22), transparent 50%),
+                radial-gradient(circle at 50% 50%, #110a2e 0%, #05040f 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 22px;
+            height: 100vh;
+            color: #eef2ff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        canvas {
+            border: 1px solid rgba(167, 139, 250, 0.45);
+            border-radius: 10px;
+            background: radial-gradient(circle at center, #130d2b 0%, #080616 100%);
+            box-shadow:
+                0 0 30px rgba(139, 92, 246, 0.25),
+                0 0 60px rgba(56, 189, 248, 0.12),
+                inset 0 0 40px rgba(0, 0, 0, 0.75);
+            cursor: none;
+        }
+
+        .control-panel {
+            width: 245px;
+            background: linear-gradient(160deg, rgba(28, 20, 62, 0.78), rgba(13, 10, 32, 0.88));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(167, 139, 250, 0.35);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow:
+                0 8px 32px rgba(4, 2, 18, 0.85),
+                0 0 20px rgba(139, 92, 246, 0.18);
+        }
+
+        .control-panel h3 {
+            margin: 0 0 16px 0;
+            font-size: 15px;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            border-bottom: 1px solid rgba(167, 139, 250, 0.25);
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 7px;
+            color: #cbd5e1;
+        }
+
+        .control-group label span:last-child {
+            color: #7dd3fc;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #a855f7;
+            cursor: pointer;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+            color: #e2e8f0;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .checkbox-group input {
+            accent-color: #38bdf8;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 11px;
+            background: linear-gradient(135deg, #6366f1 0%, #9333ea 50%, #db2777 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 7px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(147, 51, 234, 0.4);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+
+        button:hover {
+            filter: brightness(1.12);
+            box-shadow: 0 6px 22px rgba(168, 85, 247, 0.65);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .hint {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(167, 139, 250, 0.18);
+            font-size: 12px;
+            color: #a5b4fc;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <div class="control-panel">
+        <h3>BẢNG ĐIỀU KHIỂN</h3>
+
+        <div class="control-group">
+            <label>
+                <span>Hướng & Sức gió:</span>
+                <span id="windVal">0</span>
+            </label>
+            <input type="range" id="windSlider" min="-100" max="100" value="0">
+        </div>
+
+        <div class="control-group">
+            <label>
+                <span>Tốc độ cháy:</span>
+                <span id="speedVal">1.0x</span>
+            </label>
+            <input type="range" id="speedSlider" min="0.4" max="2.2" step="0.1" value="1.0">
+        </div>
+
+        <label class="checkbox-group">
+            <input type="checkbox" id="debugToggle">
+            <span>Bật chế độ Debug (Thuyết trình)</span>
+        </label>
+
+        <label class="checkbox-group">
+            <input type="checkbox" id="soundToggle" checked>
+            <span>Bật hiệu ứng âm thanh</span>
+        </label>
+
+        <button id="resetBtn">Làm mới tờ giấy [R]</button>
+
+        <div class="hint">
+- Đưa chuột vào giấy và giữ chuột trái để châm lửa.<br>
+- Kéo thanh Gió sang trái/phải để xem lửa tạt và cháy lan theo gió.
+        </div>
+    </div>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>
